@@ -7,14 +7,14 @@ import {
     TouchableOpacity,
     ActivityIndicator,
     RefreshControl,
-    Alert,
     StyleSheet,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import api from '../services/api';
+import { api } from '../services/api';
 import InventarioItem from '../components/InventarioItem';
+import { confirmar } from '../utils/alerts';
 
-export default function InventarioListScreen({ navigation }) {
+export default function InventarioListScreen({ navigation, route }) {
     const [inventarios, setInventarios] = useState([]);
     const [busca, setBusca] = useState('');
     const [ordenarPor, setOrdenarPor] = useState('nome'); // 'nome' | 'valorTotal'
@@ -31,18 +31,26 @@ export default function InventarioListScreen({ navigation }) {
         };
     }, []);
 
-    function exibirSucesso(texto) {
+    const exibirSucesso = useCallback((texto) => {
         setMensagemErro('');
         setMensagemSucesso(texto);
         if (timeoutRef.current) clearTimeout(timeoutRef.current);
         timeoutRef.current = setTimeout(() => setMensagemSucesso(''), 4000);
-    }
+    }, []);
+
+    const mensagemSalva = route.params?.mensagemSucesso;
+    useEffect(() => {
+        if (mensagemSalva) {
+            exibirSucesso(mensagemSalva);
+            navigation.setParams({ mensagemSucesso: undefined });
+        }
+    }, [exibirSucesso, mensagemSalva, navigation]);
 
     async function carregarInventarios(mostrarLoading = true) {
         try {
             if (mostrarLoading) setLoading(true);
             setMensagemErro('');
-            const response = await api.get('/api/inventarios');
+            const response = await api.get('/inventarios');
             setInventarios(response.data);
         } catch (error) {
             setMensagemErro('Não foi possível carregar os inventários.');
@@ -66,7 +74,6 @@ export default function InventarioListScreen({ navigation }) {
     function handleNovo() {
         navigation.navigate('InventarioForm', {
             mode: 'create',
-            onSuccess: (msg) => exibirSucesso(msg),
         });
     }
 
@@ -74,13 +81,12 @@ export default function InventarioListScreen({ navigation }) {
         navigation.navigate('InventarioForm', {
             mode: 'edit',
             inventario: item,
-            onSuccess: (msg) => exibirSucesso(msg),
         });
     }
 
     async function excluirInventario(id) {
         try {
-            await api.delete(`/api/inventarios/${id}`);
+            await api.delete(`/inventarios/${id}`);
             setInventarios((prev) => prev.filter((inv) => inv.id !== id));
             exibirSucesso('Inventário excluído com sucesso!');
         } catch (error) {
@@ -89,17 +95,11 @@ export default function InventarioListScreen({ navigation }) {
     }
 
     function handleExcluir(item) {
-        Alert.alert(
+        confirmar(
             'Confirmar exclusão',
             `Deseja realmente excluir o inventário "${item.nome}"?`,
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Excluir',
-                    style: 'destructive',
-                    onPress: () => excluirInventario(item.id),
-                },
-            ]
+            'Excluir',
+            () => excluirInventario(item.id)
         );
     }
 

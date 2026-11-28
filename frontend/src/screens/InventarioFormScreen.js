@@ -6,10 +6,10 @@ import {
     TouchableOpacity,
     StyleSheet,
 } from 'react-native';
-import api from '../services/api';
+import { api } from '../services/api';
 
 export default function InventarioFormScreen({ route, navigation }) {
-    const { mode, inventario, onSuccess } = route.params || {};
+    const { mode, inventario } = route.params || {};
     const isEdit = mode === 'edit';
 
     const [nome, setNome] = useState(inventario?.nome || '');
@@ -33,14 +33,16 @@ export default function InventarioFormScreen({ route, navigation }) {
             setErro('');
 
             if (isEdit && inventario?.id) {
-                await api.put(`/api/inventarios/${inventario.id}`, payload);
-                onSuccess?.('Inventário atualizado com sucesso!');
+                await api.put(`/inventarios/${inventario.id}`, payload);
             } else {
-                await api.post('/api/inventarios', payload);
-                onSuccess?.('Inventário cadastrado com sucesso!');
+                await api.post('/inventarios', payload);
             }
 
-            navigation.goBack();
+            navigation.popTo('InventarioList', {
+                mensagemSucesso: isEdit
+                    ? 'Inventário atualizado com sucesso!'
+                    : 'Inventário cadastrado com sucesso!',
+            });
         } catch (error) {
             const mensagemBackend =
                 typeof error.response?.data === 'string' && error.response.data.trim()
