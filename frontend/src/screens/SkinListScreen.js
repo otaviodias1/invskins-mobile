@@ -14,7 +14,7 @@ import { api } from '../services/api';
 
 const formatoPreco = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export default function SkinListScreen() {
+export default function SkinListScreen({ navigation }) {
     const [skins, setSkins] = useState([]);
     const [busca, setBusca] = useState('');
     const [carregando, setCarregando] = useState(true);
@@ -75,6 +75,17 @@ export default function SkinListScreen() {
                             {item.preco != null ? (
                                 <Text style={styles.preco}>{formatoPreco.format(item.preco)}</Text>
                             ) : null}
+                            <Pressable
+                                style={styles.botaoAdicionar}
+                                accessibilityRole="button"
+                                accessibilityLabel={`Adicionar ${item.nome} ao inventário`}
+                                onPress={() => navigation.navigate('AdicionarSkin', {
+                                    skinExternalId: item.externalId,
+                                    nome: item.nome,
+                                })}
+                            >
+                                <Text style={styles.textoBotao}>Adicionar</Text>
+                            </Pressable>
                         </View>
                     </View>
                 )}
@@ -140,6 +151,18 @@ const styles = StyleSheet.create({
     },
     preco: {
         color: '#34D399',
+        fontWeight: '600',
+    },
+    botaoAdicionar: {
+        alignSelf: 'flex-start',
+        backgroundColor: '#2563EB',
+        borderRadius: 6,
+        paddingHorizontal: 12,
+        paddingVertical: 8,
+        marginTop: 4,
+    },
+    textoBotao: {
+        color: '#FFFFFF',
         fontWeight: '600',
     },
     bannerErro: {
