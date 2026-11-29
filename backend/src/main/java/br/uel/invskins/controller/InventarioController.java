@@ -11,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/inventarios")
+@CrossOrigin(origins = "*")
 public class InventarioController {
 
     private final InventarioService service;

@@ -103,6 +103,45 @@ export default function InventarioListScreen({ navigation, route }) {
         );
     }
 
+    async function removerSkinDoInventario(inventarioId, itemId) {
+        try {
+            await api.delete(`/inventarios/${inventarioId}/itens/${itemId}`);
+            await carregarInventarios(false);
+            exibirSucesso('Skin removida do inventário!');
+        } catch (error) {
+            setMensagemErro('Não foi possível remover a skin do inventário.');
+        }
+    }
+
+    function handleRemoverSkin(inventarioId, invItem) {
+        const nomeSkin = invItem.skin?.nome || 'esta skin';
+        confirmar(
+            'Remover skin',
+            `Deseja remover "${nomeSkin}" deste inventário?`,
+            'Remover',
+            () => removerSkinDoInventario(inventarioId, invItem.id)
+        );
+    }
+
+    async function handleAlterarQuantidadeSkin(inventarioId, invItem, novaQuantidade) {
+        if (novaQuantidade < 1) {
+            handleRemoverSkin(inventarioId, invItem);
+            return;
+        }
+        try {
+            const response = await api.put(
+                `/inventarios/${inventarioId}/itens/${invItem.id}`,
+                null,
+                { params: { quantidade: novaQuantidade } }
+            );
+            setInventarios((prev) =>
+                prev.map((inv) => (inv.id === inventarioId ? response.data : inv))
+            );
+        } catch (error) {
+            setMensagemErro('Não foi possível atualizar a quantidade da skin.');
+        }
+    }
+
     const inventariosFiltrados = inventarios
         .filter((inv) => {
             const termo = busca.trim().toLowerCase();
@@ -188,6 +227,8 @@ export default function InventarioListScreen({ navigation, route }) {
                             item={item}
                             onEdit={handleEditar}
                             onDelete={handleExcluir}
+                            onChangeItemQuantity={handleAlterarQuantidadeSkin}
+                            onRemoveItem={handleRemoverSkin}
                         />
                     )}
                     contentContainerStyle={

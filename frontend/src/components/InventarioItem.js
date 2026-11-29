@@ -1,23 +1,30 @@
 import React, { useState } from 'react';
-import { Image, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function InventarioItem({ item, onEdit, onDelete }) {
+export default function InventarioItem({
+                                           item,
+                                           onEdit,
+                                           onDelete,
+                                           onChangeItemQuantity,
+                                           onRemoveItem,
+                                       }) {
     const [expandido, setExpandido] = useState(false);
-    const itens = item.itens ?? [];
-    const valorFormatado = Number(item.valorTotal || 0).toFixed(2);
+    const itens = item.itens || [];
 
     return (
         <View style={styles.card}>
-            <View style={styles.resumo}>
+            <View style={styles.topoRow}>
                 <View style={styles.info}>
                     <Text style={styles.nome}>{item.nome}</Text>
                     {item.descricao ? (
                         <Text style={styles.descricao}>{item.descricao}</Text>
                     ) : null}
-                    <Text style={styles.valor}>Valor total: R$ {valorFormatado}</Text>
+                    <Text style={styles.valor}>
+                        Valor total: R$ {Number(item.valorTotal || 0).toFixed(2)}
+                    </Text>
                 </View>
 
-                <View style={styles.acoes}>
+                <View style={styles.acoesRow}>
                     <TouchableOpacity style={styles.botaoEditar} onPress={() => onEdit(item)}>
                         <Text style={styles.textoBotao}>Editar</Text>
                     </TouchableOpacity>
@@ -29,30 +36,75 @@ export default function InventarioItem({ item, onEdit, onDelete }) {
             </View>
 
             <TouchableOpacity
-                style={styles.botaoSkins}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: expandido }}
-                onPress={() => setExpandido((anterior) => !anterior)}
+                style={styles.toggleSkins}
+                onPress={() => setExpandido((prev) => !prev)}
             >
-                <Text style={styles.textoSkins}>{expandido ? 'Ocultar skins' : 'Ver skins'}</Text>
+                <Text style={styles.textoToggle}>
+                    {expandido ? 'Ocultar skins' : 'Ver skins'}
+                </Text>
             </TouchableOpacity>
 
-            {expandido && (
+            {expandido ? (
                 <View style={styles.listaSkins}>
-                    {itens.length === 0 && (
-                        <Text style={styles.descricao}>Este inventário ainda não tem skins.</Text>
+                    {itens.length === 0 ? (
+                        <Text style={styles.semSkins}>Este inventário ainda não tem skins.</Text>
+                    ) : (
+                        itens.map((invItem) => (
+                            <View key={invItem.id} style={styles.skinRow}>
+                                <View style={styles.skinInfo}>
+                                    {invItem.skin?.imagem ? (
+                                        <Image
+                                            source={{ uri: invItem.skin.imagem }}
+                                            style={styles.skinImagem}
+                                            resizeMode="contain"
+                                        />
+                                    ) : null}
+                                    <Text style={styles.skinNome} numberOfLines={1}>
+                                        {invItem.skin?.nome || 'Skin'}
+                                    </Text>
+                                </View>
+
+                                <View style={styles.skinControles}>
+                                    <TouchableOpacity
+                                        style={styles.botaoQtd}
+                                        onPress={() =>
+                                            onChangeItemQuantity?.(
+                                                item.id,
+                                                invItem,
+                                                invItem.quantidade - 1
+                                            )
+                                        }
+                                    >
+                                        <Text style={styles.textoQtd}>-</Text>
+                                    </TouchableOpacity>
+
+                                    <Text style={styles.quantidadeTexto}>{invItem.quantidade}×</Text>
+
+                                    <TouchableOpacity
+                                        style={styles.botaoQtd}
+                                        onPress={() =>
+                                            onChangeItemQuantity?.(
+                                                item.id,
+                                                invItem,
+                                                invItem.quantidade + 1
+                                            )
+                                        }
+                                    >
+                                        <Text style={styles.textoQtd}>+</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        style={styles.botaoRemoverSkin}
+                                        onPress={() => onRemoveItem?.(item.id, invItem)}
+                                    >
+                                        <Text style={styles.textoRemoverSkin}>×</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ))
                     )}
-                    {itens.map(({ id, skin, quantidade }) => (
-                        <View key={id} style={styles.linhaSkin}>
-                            {skin.imagem ? (
-                                <Image source={{ uri: skin.imagem }} style={styles.imagemSkin} resizeMode="contain" />
-                            ) : null}
-                            <Text style={styles.nomeSkin}>{skin.nome}</Text>
-                            <Text style={styles.quantidadeSkin}>{quantidade}×</Text>
-                        </View>
-                    ))}
                 </View>
-            )}
+            ) : null}
         </View>
     );
 }
@@ -60,18 +112,20 @@ export default function InventarioItem({ item, onEdit, onDelete }) {
 const styles = StyleSheet.create({
     card: {
         backgroundColor: '#1E1E24',
-        borderRadius: 8,
+        borderRadius: 10,
         padding: 14,
-        marginBottom: 10,
+        marginBottom: 12,
+        borderWidth: 1,
+        borderColor: '#27272A',
     },
-    resumo: {
+    topoRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        alignItems: 'center',
+        alignItems: 'flex-start',
+        gap: 10,
     },
     info: {
         flex: 1,
-        paddingRight: 10,
     },
     nome: {
         color: '#FFFFFF',
@@ -84,25 +138,25 @@ const styles = StyleSheet.create({
         marginTop: 4,
     },
     valor: {
-        color: '#34D399',
+        color: '#10B981',
         fontSize: 13,
         fontWeight: '600',
-        marginTop: 6,
+        marginTop: 8,
     },
-    acoes: {
+    acoesRow: {
         flexDirection: 'row',
         gap: 8,
     },
     botaoEditar: {
         backgroundColor: '#2563EB',
         paddingVertical: 6,
-        paddingHorizontal: 10,
+        paddingHorizontal: 12,
         borderRadius: 6,
     },
     botaoExcluir: {
         backgroundColor: '#DC2626',
         paddingVertical: 6,
-        paddingHorizontal: 10,
+        paddingHorizontal: 12,
         borderRadius: 6,
     },
     textoBotao: {
@@ -110,39 +164,83 @@ const styles = StyleSheet.create({
         fontSize: 12,
         fontWeight: '600',
     },
-    botaoSkins: {
+    toggleSkins: {
+        marginTop: 12,
         alignSelf: 'flex-start',
-        paddingVertical: 8,
-        marginTop: 6,
     },
-    textoSkins: {
-        color: '#93C5FD',
-        fontSize: 14,
+    textoToggle: {
+        color: '#60A5FA',
+        fontSize: 13,
         fontWeight: '600',
     },
     listaSkins: {
+        marginTop: 10,
         borderTopWidth: 1,
-        borderTopColor: '#3F3F46',
-        paddingTop: 8,
+        borderTopColor: '#27272A',
+        paddingTop: 10,
         gap: 8,
     },
-    linhaSkin: {
+    semSkins: {
+        color: '#A1A1AA',
+        fontSize: 13,
+    },
+    skinRow: {
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'space-between',
         gap: 8,
-        minHeight: 32,
     },
-    imagemSkin: {
-        width: 48,
-        height: 36,
-    },
-    nomeSkin: {
+    skinInfo: {
+        flexDirection: 'row',
+        alignItems: 'center',
         flex: 1,
+        gap: 10,
+    },
+    skinImagem: {
+        width: 44,
+        height: 32,
+    },
+    skinNome: {
+        color: '#E4E4E7',
+        fontSize: 13,
+        flex: 1,
+    },
+    skinControles: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+    },
+    botaoQtd: {
+        backgroundColor: '#27272A',
+        width: 26,
+        height: 26,
+        borderRadius: 6,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    textoQtd: {
         color: '#FFFFFF',
         fontSize: 14,
+        fontWeight: 'bold',
     },
-    quantidadeSkin: {
+    quantidadeTexto: {
         color: '#A1A1AA',
-        fontWeight: '600',
+        fontSize: 13,
+        minWidth: 24,
+        textAlign: 'center',
+    },
+    botaoRemoverSkin: {
+        backgroundColor: '#7F1D1D',
+        width: 26,
+        height: 26,
+        borderRadius: 6,
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginLeft: 4,
+    },
+    textoRemoverSkin: {
+        color: '#FECACA',
+        fontSize: 15,
+        fontWeight: 'bold',
     },
 });
